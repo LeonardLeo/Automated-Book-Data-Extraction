@@ -126,7 +126,7 @@ A complete collection takes time because the program visits each book separately
 
 The output must be a new filename. Existing exports are not overwritten. If the scraper stops because of a network error, the program does not write a partial CSV as though it were a complete collection.
 
-The live collection is separate from the historical audit. A successful historical check does not establish that today's website still has the same structure. See the [Actions page](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions) for the actual live verification status and downloadable run artifacts.
+The live collection is separate from the historical audit. On 6 December 2026, the [live verification run](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions/runs/47638508278) collected 1,000 distinct books and passed the full CSV audit with no structural issues or encoding warnings. The recorded prices ranged from £10.00 to £59.99, with a mean of £35.07. The historical files had nine possible title encoding problems, while none were detected in the new export. This verifies the scraper against the live practice catalogue at the time of the run, not against all future versions of the website. The [historical verification](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions/runs/47638651540) also passed all 12 automated tests and checked both original exports.
 
 ## How the files fit together
 
