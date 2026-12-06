@@ -76,6 +76,7 @@ def collect(fetch, max_pages=50):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expected-count", type=int, help="Fail rather than save an incomplete catalogue")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new snapshot path")
@@ -86,8 +87,10 @@ def main():
             response = session.get(url, timeout=20, allow_redirects=False)
             if response.status_code != 200:
                 raise RuntimeError(f"HTTP {response.status_code}: {url}")
-            return response.content
+            return response.content.decode("utf-8")
         rows = collect(fetch, max_pages=100)
+    if args.expected_count is not None and len(rows) != args.expected_count:
+        raise ValueError(f"Expected {args.expected_count} books, collected {len(rows)}")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS)

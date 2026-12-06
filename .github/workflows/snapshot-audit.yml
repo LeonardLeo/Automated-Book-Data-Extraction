@@ -1,4 +1,4 @@
-name: Verify book snapshot
+name: Verify book snapshots
 on:
   push:
     branches: [portfolio/book-scraper-redevelopment]
@@ -14,10 +14,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install requests==2.32.5 beautifulsoup4==4.13.5
+      - run: python -m pip install -r requirements.txt
       - run: python -m unittest -v test_snapshot_audit test_catalogue
-      - run: python snapshot_audit.py generated_data/scraped_books_data_2024-02-11.csv
+      - run: python snapshot_audit.py generated_data/scraped_books_data_2024-02-11.csv --expect-original --expected-count 1000 --output results/feb11.json
+      - run: python snapshot_audit.py generated_data/scraped_books_data_2024-02-21.csv --expect-original --expected-count 1000 --output results/feb21.json
+      - run: cmp generated_data/scraped_books_data_2024-02-11.csv generated_data/scraped_books_data_2024-02-21.csv
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: historical-snapshot-audit
-          path: results/snapshot_audit.json
+          name: historical-snapshot-audits
+          path: results/
