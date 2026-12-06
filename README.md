@@ -73,7 +73,7 @@ Ratings were distributed as follows:
 
 These summaries demonstrate the kinds of calculations that become straightforward once web content has been converted into structured data. They do not establish which genres readers prefer or whether a particular rating affects sales. The website itself explains that its prices and ratings are artificial.
 
-The [verified historical audit](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions/runs/47635942162) contains the original Python results used in the chart above.
+The [verified historical audit](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47635942162) contains the original Python results used in the chart above.
 
 ## Running the project
 
@@ -82,8 +82,8 @@ You will need Python 3.10 or newer and an internet connection to collect the liv
 Clone the repository and open a terminal in its root directory.
 
 ```bash
-git clone https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com.git
-cd BookScraper--Data-Extraction-from-books.toscrape.com
+git clone https://github.com/LeonardLeo/Automated-Book-Data-Extraction.git
+cd Automated-Book-Data-Extraction
 python -m venv .venv
 ```
 
@@ -126,7 +126,7 @@ A complete collection takes time because the program visits each book separately
 
 The output must be a new filename. Existing exports are not overwritten. If the scraper stops because of a network error, the program does not write a partial CSV as though it were a complete collection.
 
-The live collection is separate from the historical audit. On 6 December 2026, the [live verification run](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions/runs/47638508278) collected 1,000 distinct books and passed the full CSV audit with no structural issues or encoding warnings. The recorded prices ranged from £10.00 to £59.99, with a mean of £35.07. The historical files had nine possible title encoding problems, while none were detected in the new export. This verifies the scraper against the live practice catalogue at the time of the run, not against all future versions of the website. The [historical verification](https://github.com/LeonardLeo/BookScraper--Data-Extraction-from-books.toscrape.com/actions/runs/47638651540) also passed all 12 automated tests and checked both original exports.
+The live collection is separate from the historical audit. On 6 December 2026, the [live verification run](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47638508278) collected 1,000 distinct books and passed the full CSV audit with no structural issues or encoding warnings. The recorded prices ranged from £10.00 to £59.99, with a mean of £35.07. The historical files had nine possible title encoding problems, while none were detected in the new export. This verifies the scraper against the live practice catalogue at the time of the run, not against all future versions of the website. The [historical verification](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47638651540) also passed all 12 automated tests and checked both original exports.
 
 ## How the files fit together
 

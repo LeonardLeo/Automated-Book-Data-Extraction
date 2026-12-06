@@ -1,7 +1,7 @@
 name: Verify book snapshots
 on:
   push:
-    branches: [portfolio/book-scraper-redevelopment]
+    branches: [main, 'portfolio/**']
   pull_request:
   workflow_dispatch:
 permissions:
