@@ -23,6 +23,20 @@ class SnapshotAuditTests(unittest.TestCase):
             self.assertEqual(result["mean_price_gbp"], "45.17")
             self.assertFalse(result["matches_original_snapshot"])
 
+    def test_rating_formats(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.csv"
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(FIELDS)
+                for i, rating in enumerate(["Two", "2", "6"]):
+                    writer.writerow(["Example", rating, "45.17", str(i),
+                                     "True", "19", "Travel",
+                                     "https://books.toscrape.com/example"])
+            result = audit(path)
+            self.assertEqual(result["ratings"], {"2": 2})
+            self.assertEqual(result["issues"], {"invalid_rating": 1})
+
     def test_bad_schema(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "sample.csv"
