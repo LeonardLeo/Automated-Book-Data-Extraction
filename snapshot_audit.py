@@ -10,7 +10,8 @@ from pathlib import Path
 FIELDS = ("Title", "Rating", "Price", "UPC", "Availability",
           "Quantity_Available", "Category", "More_Info")
 SOURCE_BLOB = "a175e7e3ba74149407d9ce378c5dc3acda02be49"
-RATINGS = {"One", "Two", "Three", "Four", "Five"}
+RATINGS = dict(zip(("One", "Two", "Three", "Four", "Five"), range(1, 6)))
+RATINGS.update({str(n): n for n in range(1, 6)})
 
 
 def audit(path):
@@ -41,7 +42,7 @@ def audit(path):
             if rating not in RATINGS:
                 problems["invalid_rating"] += 1
             else:
-                ratings[rating] += 1
+                ratings[str(RATINGS[rating])] += 1
             try:
                 price = Decimal(row["Price"])
                 if not price.is_finite() or price < 0:
