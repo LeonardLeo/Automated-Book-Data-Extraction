@@ -43,19 +43,19 @@ function render(){
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function csvCell(x){let s=String(x);if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function exportData(kind){
- if(kind==="changes"){download("catalogue-changes.json",JSON.stringify(D.comparison,null,2),"application/json");return}
+ if(kind==="changes"){const c=D.comparison;download("catalogue-changes.json",JSON.stringify({...c,filter:S.kind||"all",changes:c.changes.filter(x=>!S.kind||x.kind===S.kind)},null,2),"application/json");return}
  const a=filtered();if(kind==="json"){download("catalogue-filtered.json",JSON.stringify(a,null,2),"application/json");return}
  const keys=["Title","Rating","Price","UPC","Availability","Quantity_Available","Category","More_Info"];
  download("catalogue-filtered.csv",keys.join(",")+"\r\n"+a.map(b=>[b.title,b.rating,(b.pence/100).toFixed(2),b.upc,b.stock>0,b.stock,b.category,b.url].map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 }
 function book(upc){
  const b=snap().books.find(x=>x.upc===upc);if(!b)return;
- const d=document.createElement("dialog");d.innerHTML='<button class="btn secondary close">Close</button><p class="kicker">'+esc(b.category)+'</p><h2>'+esc(b.title)+'</h2><dl><dt>Recorded price</dt><dd>'+money(b.pence)+'</dd><dt>Rating</dt><dd>'+b.rating+' / 5</dd><dt>Available copies</dt><dd>'+fmt(b.stock)+'</dd><dt>UPC</dt><dd class="mono">'+esc(b.upc)+'</dd></dl><a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">Open source detail page</a>';
- document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.showModal();
+ const trigger=document.activeElement;const d=document.createElement("dialog");d.setAttribute("aria-label",b.title);d.innerHTML='<button class="btn secondary close">Close</button><p class="kicker">'+esc(b.category)+'</p><h2>'+esc(b.title)+'</h2><dl><dt>Recorded price</dt><dd>'+money(b.pence)+'</dd><dt>Rating</dt><dd>'+b.rating+' / 5</dd><dt>Available copies</dt><dd>'+fmt(b.stock)+'</dd><dt>UPC</dt><dd class="mono">'+esc(b.upc)+'</dd></dl><a href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">Open source detail page</a>';
+ document.body.append(d);d.querySelector("button").onclick=()=>d.close();d.addEventListener("close",()=>{d.remove();trigger?.focus()});d.showModal();
 }
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||!D)return;
- if(b.dataset.tab){S.tab=b.dataset.tab;render();return}
+ if(b.dataset.tab){S.tab=b.dataset.tab;render();b.focus();return}
  if(b.id==="toggle"){S.filters=!S.filters;render();$("#toggle").focus();return}
  if(b.id==="reset"){Object.assign(S,{q:"",cat:"",rating:"",min:"",max:"",stock:false,sort:"source",page:0});render();$("#reset").focus();return}
  if(b.dataset.book){book(b.dataset.book);return}

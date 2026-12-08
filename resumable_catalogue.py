@@ -6,6 +6,8 @@ import os
 import sqlite3
 import tempfile
 import time
+from email.utils import parsedate_to_datetime
+from datetime import datetime,timezone
 from pathlib import Path
 from urllib.parse import urldefrag
 import requests
@@ -28,9 +30,13 @@ def retry_fetch(session,url,attempts=3,delay=1,sleep=time.sleep):
             if response.status_code not in (429,500,502,503,504) or attempt+1==attempts:
                 raise RuntimeError(f"HTTP {response.status_code}: {url}")
             wait=response.headers.get("Retry-After","")
-            if wait.isdigit() and int(wait)>60:
-                raise RuntimeError("Retry-After exceeds 60 seconds; resume later")
-            if wait.isdigit():sleep(int(wait))
+            seconds=0
+            if wait.isdigit():seconds=int(wait)
+            elif wait:
+                try:seconds=max(0,(parsedate_to_datetime(wait)-datetime.now(timezone.utc)).total_seconds())
+                except (TypeError,ValueError,OverflowError):raise RuntimeError("Unrecognised Retry-After; resume later")
+            if seconds>60:raise RuntimeError("Retry-After exceeds 60 seconds; resume later")
+            if seconds:sleep(seconds)
         sleep(min(8,2**attempt))
     raise RuntimeError("Retry limit reached")
 

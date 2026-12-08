@@ -37,6 +37,16 @@ class WorkbenchTests(unittest.TestCase):
         s.get.reset_mock(side_effect=True);s.get.return_value=Mock(status_code=404)
         with self.assertRaises(RuntimeError):retry_fetch(s,ROOT,sleep=lambda _:None)
         self.assertEqual(s.get.call_count,1)
+    def test_retry_after(self):
+        s=Mock();s.get.return_value=Mock(status_code=429,headers={"Retry-After":"120"})
+        with self.assertRaisesRegex(RuntimeError,"resume later"):retry_fetch(s,ROOT,sleep=lambda _:None)
+        self.assertEqual(s.get.call_count,1)
+    def test_duplicate_upc_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=open_checkpoint(Path(d)/"db")
+            listing=LIST+LIST.replace("book/index.html","other/index.html")
+            with self.assertRaisesRegex(ValueError,"Duplicate UPC"):collect_checkpoint(db,lambda u:listing if u==ROOT else BOOK)
+            self.assertEqual(status(db)["books_completed"],1);db.close()
     def test_comparison(self):
         a=snapshot(BASE/"generated_data/scraped_books_data_2024-02-11.csv")
         b=snapshot(BASE/"generated_data/scraped_books_data_2024-02-21.csv")
