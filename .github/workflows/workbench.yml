@@ -1,0 +1,26 @@
+name: Verify catalogue workbench
+on:
+  push:
+    branches: [main, 'portfolio/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workbench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt playwright==1.56.0
+      - run: python -m unittest -v test_catalogue test_snapshot_audit test_workbench
+      - run: python catalogue_workbench.py generated_data/scraped_books_data_2024-02-11.csv generated_data/scraped_books_data_2024-02-21.csv
+      - run: python -m playwright install --with-deps chromium
+      - run: python browser_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-workbench
+          path: results/workbench/
