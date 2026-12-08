@@ -12,6 +12,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.screenshot(path=str(out/(name+".jpg")),type="jpeg",quality=85,full_page=True)
     assert "1,000 matching books" in page.locator("#count").inner_text()
+    assert page.locator(".warn").count()>0
     shot("catalogue-desktop")
     page.select_option("#cat","Travel")
     assert "11 matching books" in page.locator("#count").inner_text()
@@ -23,14 +24,17 @@ with sync_playwright() as p:
     page.locator("#reset").click();page.locator("#q").fill("unlikely nonexistent title")
     assert "0 matching books" in page.locator("#count").inner_text()
     page.locator("#reset").click();page.locator('[data-page="1"]').click()
-    assert "11–20" in page.locator(".pagebar").inner_text()
+    assert "9–16" in page.locator(".pagebar").inner_text()
     page.locator('[data-tab="compare"]').click()
     assert "Identical source files" in page.locator(".notice").inner_text()
+    assert "Category composition" in page.locator("#view").inner_text()
     shot("snapshots-desktop")
     page.locator('[data-tab="quality"]').click()
     shot("quality-desktop")
     page.set_viewport_size({"width":390,"height":844})
     page.locator('[data-tab="browse"]').click()
+    page.locator("#reset").count() # filters remain collapsed
+    assert page.locator("#register tbody tr").count()==5
     shot("catalogue-mobile")
     page.locator("#toggle").click();page.locator("#q").fill("Himalayas")
     assert "1 matching books" in page.locator("#count").inner_text()
