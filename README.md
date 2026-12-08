@@ -1,161 +1,107 @@
-# Collecting book data with Python
+# Automated Book Data Extraction
 
-A web scraping project that turns a book catalogue into a CSV file which can be opened in a spreadsheet, queried with Python or used for further data analysis.
+The catalogue at [Books to Scrape](https://books.toscrape.com/) contains a thousand books spread across fifty pages. The individual book pages contain information that is not always available in the listing, including full titles, product identifiers and stock quantities. I use Python to collect those records, check them and turn them into a searchable catalogue.
 
-![Historical catalogue summary showing record counts, ratings and categories](docs/catalogue-summary.svg)
+![Catalogue explorer with filters, book register and category counts](docs/screenshots/catalogue-desktop.jpg)
 
-## What this project is about
+## Explore the catalogue
 
-When information is published on a website, it is often easy to read one page at a time but difficult to work with all of it at once. Imagine wanting a list of every book in a catalogue, its price, the number of copies available and the category it belongs to. Copying those details manually would take time, especially when the catalogue contains a thousand books spread across fifty pages.
+Download or clone this repository and open `workbench/index.html` in your browser. The two historical exports are included as validated browser data, so you do not need an internet connection or a Python installation to explore them.
 
-This project explores how Python can take care of that work. It uses [Books to Scrape](https://books.toscrape.com/), a demonstration website created for practising web scraping. The website looks like a bookshop, but its prices and ratings are randomly assigned. It is a useful place to learn how to collect and organise information without confusing the exercise with an analysis of an actual retailer.
+Search by title or UPC, filter by category, rating, price or availability, and sort by price, title or stock. Selecting a book opens its recorded details and source link. CSV and JSON downloads contain all matching records, not just the current page. The register displays eight records at a time on desktop and five on narrow screens.
 
-The goal is to follow the catalogue from its first page to its last, visit each individual book, extract the information available there and save the results in a consistent format. Just as importantly, the project checks whether the resulting file can be trusted as a complete and usable record of what was collected.
+[Mobile catalogue](docs/screenshots/catalogue-mobile.jpg) | [Mobile search results](docs/screenshots/filtered-mobile.jpg)
 
-## How the collection works
+## Collecting records
 
-The starting point is the main catalogue page. Each page shows a group of books, but the information displayed there is limited. A title might be shortened to fit the page, for example, while the product identifier and stock quantity are only available on the individual book page.
+The collector follows actual pagination links and records distinct book URLs in a SQLite checkpoint. It then requests individual detail pages, saving each completed record in a transaction. If a request fails after retries, the checkpoint remains available. Restarting with the same checkpoint resumes unfinished work instead of starting again.
 
-Python's `requests` library retrieves the HTML, which is the document containing the structure and content of the webpage. Beautiful Soup then makes it possible to find particular elements within that document. The scraper reads the link for each book rather than relying on the displayed title, follows it to the detail page and extracts the full set of fields.
+Requests are sequential, with a minimum one-second delay, a 20-second timeout and bounded retries for connection failures, timeouts and selected transient HTTP responses. Rate-limit instructions are respected within the configured retry window; long or unrecognised Retry-After values stop the run. External links and redirects are rejected. Pagination loops, duplicate UPCs and malformed records stop the collection.
 
-When it finishes a catalogue page, the program looks for the actual Next link. This is important because there is no need to guess the address of the following page or assume that the number of pages will always be the same.
+The final CSV is first written to a temporary file and audited. It is published only when the expected number of records has been reached and structural checks pass. The output filename must be new.
 
-A record of visited pages and book links prevents the scraper from repeatedly following the same link. The Universal Product Code, or UPC, provides a second check. If two different detail pages unexpectedly return the same product identifier, the program raises an error rather than silently saving both as separate books.
-
-Requests are made one at a time, with a one-second delay and a timeout. The scraper stays within the intended HTTPS website and does not follow redirects. It stops on an unexpected HTTP response or malformed book record instead of continuing to create a file that appears complete when it is not.
-
-## What is collected?
-
-There are eight columns in the exported file. The historical snapshots use the same column names, so they can be analysed alongside newer exports after accounting for differences in how certain values are represented.
-
-| Column | What it means |
+| Field | Description |
 | --- | --- |
-| Title | The full book title from its detail page |
-| Rating | A rating from one to five, stored numerically in new exports |
-| Price | The displayed price in pounds, without the currency symbol |
-| UPC | The product identifier assigned by the website |
-| Availability | Whether the book is shown as being in stock |
-| Quantity_Available | The number of copies shown as available |
-| Category | The category displayed on the individual book page |
-| More_Info | The direct address of the book's detail page |
+| Title | Full title from the detail page |
+| Rating | Integer from one to five |
+| Price | Displayed price in pounds |
+| UPC | Unique product identifier |
+| Availability | Boolean stock status |
+| Quantity_Available | Recorded stock quantity |
+| Category | Source category label |
+| More_Info | Detail page URL |
 
-For example, the original February 2024 export contains a record for *It's Only the Himalayas*, categorised as Travel, priced at £45.17, with a two-star rating and 19 copies recorded as available. That information is stored in a single row, which makes it much easier to filter or compare with other records.
+## Comparing snapshots
 
-Historical ratings are written as words such as Two and Five. The current scraper writes the numbers 2 and 5 instead. The audit accepts both forms and counts them together. The same principle applies to stock status, which was previously written as In stock and is now stored as a Boolean value (True or False).
+![Snapshot comparison showing matched records, category counts and field-level changes](docs/screenshots/snapshots-desktop.jpg)
 
-The original CSV files are preserved without modification.
+The original February 2024 files contain identical bytes. Their filenames suggest two dates, but both have the same Git blob identifier, `a175e7e3ba74149407d9ce378c5dc3acda02be49`.
 
-## Checking the data
+| Check | Result |
+| --- | ---: |
+| Records in each export | 1,000 |
+| Unique UPCs in each export | 1,000 |
+| Matched and unchanged records | 1,000 |
+| Added, removed or changed records | 0 |
+| Category labels | 50 |
+| Mean recorded price | £35.07 |
+| Structural issues | 0 |
+| Possible title encoding errors | 9 |
 
-Collecting information is only part of a data project. A program can run without crashing and still produce incorrect results. A missing page, repeated book or incorrectly interpreted stock quantity can make the output misleading.
+The comparison joins records by UPC, rather than by row order. Rating words and numerical ratings are normalised to the same values; prices are represented in pennies. The workbench compares titles, ratings, prices, stock quantities, categories and detail URLs. Additions and removals are counted separately from changed matched records. It also compares category counts and can export the change register as JSON.
 
-The separate audit script reads the CSV from beginning to end. It checks the column names, missing titles, duplicate product identifiers, rating values, numerical prices, stock quantities and the addresses of detail pages. It also checks that a book marked as available has a positive stock quantity.
+The two historical files provide no evidence of price or stock changes. A separate artificial fixture in the tests exercises additions, removals and a price change, without presenting those changes as real observations.
 
-For historical files, it can verify their Git blob identifier. This identifier is calculated from the file's exact bytes, so it helps confirm that the audit is being run on the original snapshot rather than an altered copy. The optional expected count provides a separate completeness check.
+## Data quality
 
-Some historical titles contain unusual sequences of characters where apostrophes or other punctuation should appear. The audit reports possible encoding problems as warnings rather than guessing how every title should be corrected. The current scraper decodes webpage content explicitly as UTF-8 to reduce this risk in new exports.
+![Source checks for the two historical exports](docs/screenshots/quality-desktop.jpg)
 
-## What the historical records show
+The audit checks the CSV schema, required fields, unique identifiers, ratings, prices, quantities, stock consistency and source links. Both original exports pass those structural checks. Nine titles contain possible encoding errors, which are flagged in the register rather than silently repaired. The original title strings remain in the data and downloads.
 
-The original exports are named for 11 February and 21 February 2024. Both have the same Git blob identifier, `a175e7e3ba74149407d9ce378c5dc3acda02be49`. In other words, the files contain identical bytes. They are therefore two copies of the same catalogue data, rather than evidence of two independently observed sets of prices or inventory changes.
+The five largest source categories are Default (152), Nonfiction (110), Sequential Art (75), Add a comment (67) and Fiction (65). These labels are retained as published by the practice website. Its prices and ratings are artificial; this is an extraction and data quality exercise rather than an analysis of actual retail demand.
 
-The Python audit of the 11 February file verified 1,000 rows and 1,000 distinct product identifiers. The mean recorded price was £35.07. There were 50 category labels. Default was the largest category with 152 books, followed by Nonfiction with 110 and Sequential Art with 75.
+## Run the collector
 
-Ratings were distributed as follows:
-
-| Stars | Number of books |
-| ---: | ---: |
-| 1 | 226 |
-| 2 | 196 |
-| 3 | 203 |
-| 4 | 179 |
-| 5 | 196 |
-
-These summaries demonstrate the kinds of calculations that become straightforward once web content has been converted into structured data. They do not establish which genres readers prefer or whether a particular rating affects sales. The website itself explains that its prices and ratings are artificial.
-
-The [verified historical audit](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47635942162) contains the original Python results used in the chart above.
-
-## Running the project
-
-You will need Python 3.10 or newer and an internet connection to collect the live catalogue. You do not need internet access to run the tests or analyse the historical files once the dependencies have been installed.
-
-Clone the repository and open a terminal in its root directory.
-
-```bash
-git clone https://github.com/LeonardLeo/Automated-Book-Data-Extraction.git
-cd Automated-Book-Data-Extraction
-python -m venv .venv
-```
-
-Activate the environment. On Windows PowerShell, run:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-On Linux or macOS, run:
-
-```bash
-source .venv/bin/activate
-```
-
-Then install the dependencies:
+Python 3.11 is used in the automated tests.
 
 ```bash
 python -m pip install -r requirements.txt
+python -m unittest -v test_catalogue test_snapshot_audit test_workbench
+python resumable_catalogue.py --checkpoint results/collection.db --output results/books-new.csv --expected-count 1000
 ```
 
-### Start with the original data
+If interrupted, repeat the last command with the same checkpoint and output path. Use a separate checkpoint for each new collection, and run only one collector process per checkpoint. Progress is printed as JSON counts of discovered and completed pages and books. Optional arguments control the page limit, request delay and retry count.
 
-This command reads the saved 2024 snapshot, verifies its original identifier and checks that it contains 1,000 records. It writes a JSON report to the results folder.
+A resumed collection may combine observations made at different times. It is not an instantaneous inventory snapshot. The previous one-pass collector remains available in `catalogue.py`.
+
+To audit a saved export:
 
 ```bash
-python snapshot_audit.py generated_data/scraped_books_data_2024-02-11.csv --expect-original --expected-count 1000
+python snapshot_audit.py results/books-new.csv --expected-count 1000
 ```
 
-Open `results/snapshot_audit.json` to see the counts, price summary, category distribution, data quality issues and encoding warnings. A structural validation failure causes the command to return a nonzero exit status.
-
-### Collect a new catalogue
+To compare the first historical file with a newly collected export:
 
 ```bash
-python catalogue.py --expected-count 1000 --output results/books-new.csv
-python snapshot_audit.py results/books-new.csv --expected-count 1000 --output results/books-new-audit.json
+python catalogue_workbench.py generated_data/scraped_books_data_2024-02-11.csv results/books-new.csv
 ```
 
-A complete collection takes time because the program visits each book separately and pauses between requests. The expected count of 1,000 reflects the practice catalogue used here. If the website changes, check its reported count before changing the argument.
+Open `results/workbench/index.html` to inspect the generated comparison. You can also pass the two original CSV files to reproduce the included offline report. The workbench rejects structurally invalid snapshots and retains the source hash and audit metadata.
 
-The output must be a new filename. Existing exports are not overwritten. If the scraper stops because of a network error, the program does not write a partial CSV as though it were a complete collection.
+## Project files
 
-The live collection is separate from the historical audit. On 6 December 2026, the [live verification run](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47638508278) collected 1,000 distinct books and passed the full CSV audit with no structural issues or encoding warnings. The recorded prices ranged from £10.00 to £59.99, with a mean of £35.07. The historical files had nine possible title encoding problems, while none were detected in the new export. This verifies the scraper against the live practice catalogue at the time of the run, not against all future versions of the website. The [historical verification](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47638651540) also passed all 12 automated tests and checked both original exports.
+| File | Purpose |
+| --- | --- |
+| `resumable_catalogue.py` | Checkpointed collector and audited publication |
+| `catalogue.py` | HTML parser and original one-pass collection |
+| `snapshot_audit.py` | Validation and source summaries |
+| `catalogue_workbench.py` | Normalisation, comparison and offline report generation |
+| `workbench/` | Interactive catalogue and recorded historical data |
+| `test_workbench.py` | Recovery, retry and comparison regression tests |
+| `browser_review.py` | Browser interaction checks and screenshot generation |
+| `generated_data/` | Original February 2024 exports |
+| `section_solutions/` | Earlier scraper and notebook |
 
-## How the files fit together
+The [previous live verification](https://github.com/LeonardLeo/Automated-Book-Data-Extraction/actions/runs/47638508278) collected 1,000 distinct books on 6 December 2026 with the one-pass collector. The resumable collector's recovery and retry paths are tested using artificial HTML and controlled request failures; a fresh full live collection is not part of the offline workbench verification.
 
-```text
-catalogue.py              Collects the catalogue and writes a CSV
-snapshot_audit.py         Validates and summarises a CSV
-test_catalogue.py         Tests HTML parsing and catalogue traversal
-test_snapshot_audit.py    Tests data validation
-requirements.txt          Python dependencies
-generated_data/           Original February 2024 exports
-section_solutions/        Earlier scraper and exploratory notebook
-docs/catalogue-summary.svg  Chart based on verified historical results
-.github/workflows/        Automated historical and live checks
-```
-
-The collection and validation scripts are deliberately separate. You can use the audit to inspect a file you already have without making a single request to the website. You can also replace the network fetch function with small HTML examples when testing the parser, which makes it possible to test pagination and duplicate handling without needing a live server.
-
-Run the offline tests with:
-
-```bash
-python -m unittest -v test_snapshot_audit test_catalogue
-```
-
-The tests use artificial HTML and CSV examples to check specific behaviours. Actual historical and live data are evaluated separately. The earlier notebook and scraper are retained for reference, while the two scripts at the repository root are the current recommended entry points.
-
-## Things to keep in mind
-
-The scraper is designed for the structure of one practice website. It is not a general tool for extracting data from any website, and it will need changes if the page layout or field names change. It also does not implement a recurring collection schedule. Each execution is a separate snapshot.
-
-A catalogue retrieved at different times could have different stock levels or prices. A dated filename alone is not proof that the underlying information changed. Comparing product identifiers and the actual values in each snapshot would be necessary before making that claim.
-
-The most useful part of this project is learning how to move from unstructured webpage content to a dataset that can be inspected and analysed, while keeping the collection process clear enough for someone else to understand and repeat.
+The scraper is specific to Books to Scrape. It does not schedule recurring collections, and a changed site structure may require updates to the parser.
